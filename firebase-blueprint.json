@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized shop team member linked to a Firebase UID with RBAC role (owner, admin, master, or staff).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin", "master", "staff"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "disabled"]
+        },
+        "inviteEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Email-keyed staff allowlist and invite record enabling automatic UID linking on first sign-in.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin", "master", "staff"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["invited", "active", "disabled"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "status", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Bespoke tailoring customer directory record with aggregate stats.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24, "pattern": "^[+0-9\\s\\-()]{7,24}$" },
+        "whatsapp": { "type": "string", "maxLength": 24 },
+        "cnic": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isVip": { "type": "boolean" },
+        "totalOrders": { "type": "integer" },
+        "lifetimeSpend": { "type": "number" },
+        "pendingBalance": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "isVip", "totalOrders", "lifetimeSpend", "pendingBalance", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FabricIntake": {
+      "title": "FabricIntake",
+      "description": "Customer-supplied fabric intake log stored under a customer.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fabricType": {
+          "type": "string",
+          "enum": ["Boski", "Wash & Wear", "Cotton", "Khaddar", "Lawn", "Latha", "Karandi", "Linen"]
+        },
+        "metersReceived": { "type": "number" },
+        "unit": { "type": "string", "enum": ["meters", "yards"] },
+        "color": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "defectNotes": { "type": "string", "maxLength": 400 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["In Storage", "Assigned to Order", "Returned to Customer", "Consumed"]
+        },
+        "receivedDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "fabricType", "metersReceived", "unit", "color", "status", "receivedDate", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Measurement": {
+      "title": "Measurement",
+      "description": "Versioned Shalwar Kameez measurement profile for a customer.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "label": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "version": { "type": "integer" },
+        "measuredDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "unit": { "type": "string", "enum": ["in", "cm"] },
+        "isActive": { "type": "boolean" },
+        "kameez": { "type": "object" },
+        "shalwar": { "type": "object" },
+        "stitchingNotes": { "type": "object" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "customerName", "label", "version", "measuredDate", "unit", "isActive", "kameez", "shalwar", "stitchingNotes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Tailoring order with workflow status, pricing ledger, fabric summary, and slip references.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "measurementId": { "type": "string", "maxLength": 128 },
+        "measurementLabel": { "type": "string", "maxLength": 60 },
+        "category": {
+          "type": "string",
+          "enum": ["Daily Wear", "Eid / Formal", "Wedding", "Kurta Pajama", "Waistcoat", "Alteration"]
+        },
+        "fabricType": {
+          "type": "string",
+          "enum": ["Boski", "Wash & Wear", "Cotton", "Khaddar", "Lawn", "Latha", "Karandi", "Linen", "Customer Own"]
+        },
+        "fabricColor": { "type": "string", "maxLength": 60 },
+        "fabricMeters": { "type": "number" },
+        "suitCount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["Fabric Received", "Cutting", "Stitching", "Finishing / Ironing", "Ready for Pickup", "Delivered / Returned"]
+        },
+        "stitchingCharges": { "type": "number" },
+        "extraCharges": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "advancePaid": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Partial", "Unpaid"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "Easypaisa", "Bank Transfer"] },
+        "orderDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "deliveryDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "assignedMaster": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "fabricPhotoUrl": { "type": "string", "maxLength": 1000 },
+        "referencePhotoUrl": { "type": "string", "maxLength": 1000 },
+        "lastLedgerEntryId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber", "customerId", "customerName", "customerPhone", "category",
+        "fabricType", "suitCount", "status", "stitchingCharges", "extraCharges",
+        "discount", "totalAmount", "advancePaid", "remainingBalance",
+        "paymentStatus", "paymentMethod", "orderDate", "deliveryDate",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Shop operating expense record with optional bill receipt photo URL.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "category": {
+          "type": "string",
+          "enum": ["Rent", "Electricity / Utility", "Master / Karigar Wages", "Threads / Buttons / Canvas", "Packaging", "Tea / Misc"]
+        },
+        "amount": { "type": "number" },
+        "paidBy": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "billPhotoUrl": { "type": "string", "maxLength": 1000 },
+        "ledgerEntryId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "category", "amount", "paidBy", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Purse": {
+      "title": "Purse",
+      "description": "Singleton shop cash box balance ledger document (ID: main).",
+      "type": "object",
+      "properties": {
+        "balance": { "type": "number" },
+        "totalIn": { "type": "number" },
+        "totalOut": { "type": "number" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "openingBalanceSet": { "type": "boolean" },
+        "lastTransactionId": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["balance", "totalIn", "totalOut", "currency", "openingBalanceSet", "updatedBy", "updatedAt"]
+    },
+    "PurseTransaction": {
+      "title": "PurseTransaction",
+      "description": "Immutable atomic cash box movement entry keyed by idempotency ledgerEntryId.",
+      "type": "object",
+      "properties": {
+        "ledgerEntryId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["order", "expense", "delivery", "manual"] },
+        "type": {
+          "type": "string",
+          "enum": ["sale_in", "delivery_in", "expense_out", "opening_balance", "deposit", "withdrawal", "reconciliation", "reversal_in", "reversal_out"]
+        },
+        "direction": { "type": "string", "enum": ["in", "out"] },
+        "amount": { "type": "number" },
+        "signedDelta": { "type": "number" },
+        "balanceBefore": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "Easypaisa", "Bank Transfer"] },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reference": { "type": "string", "maxLength": 140 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ledgerEntryId", "sourceId", "sourceType", "type", "direction",
+        "amount", "signedDelta", "balanceBefore", "balanceAfter",
+        "paymentMethod", "date", "reference", "createdBy", "createdAt"
+      ]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop branding, Karachi address, contact info, and default PKR stitching rates.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "whatsapp": { "type": "string", "maxLength": 24 },
+        "address": { "type": "string", "maxLength": 220 },
+        "city": { "type": "string", "maxLength": 60 },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "defaultStitchingRate": { "type": "number" },
+        "formalStitchingRate": { "type": "number" },
+        "weddingStitchingRate": { "type": "number" },
+        "extraWorkRate": { "type": "number" },
+        "monthlyExpenseBudget": { "type": "number" },
+        "receiptFooter": { "type": "string", "maxLength": 240 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName", "currency", "defaultStitchingRate", "formalStitchingRate",
+        "weddingStitchingRate", "extraWorkRate", "monthlyExpenseBudget", "updatedBy", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/staff/{uid}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Staff RBAC directory mapping Firebase UID to owner/admin/master/staff role."
+    },
+    "/staff_invites/{email}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Email-keyed staff invite allowlist enabling automatic UID linking on first verified sign-in."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer profiles with aggregate spend and balance totals."
+    },
+    "/customers/{customerId}/fabricIntakes/{intakeId}": {
+      "schema": { "$ref": "#/entities/FabricIntake" },
+      "description": "Fabric intake log for customer-supplied cloth."
+    },
+    "/measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/Measurement" },
+      "description": "Versioned Shalwar Kameez measurement profiles."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Tailoring orders, workflow stages, and payment ledgers."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Shop operating expenses and receipt photo URLs."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Global shop configuration (document ID: shop)."
+    },
+    "/purse/{purseId}": {
+      "schema": { "$ref": "#/entities/Purse" },
+      "description": "Live shop cash box balance singleton (document ID: main)."
+    },
+    "/purse_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/PurseTransaction" },
+      "description": "Immutable idempotent cash box ledger entries."
+    }
+  }
+}

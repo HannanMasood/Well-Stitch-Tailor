@@ -1,0 +1,600 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- GLOBAL PRIMITIVES ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function hasAuthEmail() {
+      return isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 5;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string
+        && id.size() >= 5
+        && id.size() <= 160
+        && id == id.lower()
+        && id.matches('^[^@/\\s]+@[^@/\\s]+\\.[^@/\\s]+$');
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNum(data, key, minVal, maxVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isBootstrappedOwner() {
+      return isVerified()
+        && hasAuthEmail()
+        && authEmail() == 'www.abaan207@gmail.com';
+    }
+
+    function staffPath(uid) {
+      return /databases/$(database)/documents/staff/$(uid);
+    }
+
+    function invitePath(emailKey) {
+      return /databases/$(database)/documents/staff_invites/$(emailKey);
+    }
+
+    function isStaffRecordActive(data) {
+      return data.active == true
+        && (!('status' in data) || data.status != 'disabled')
+        && data.role in ['owner', 'admin', 'master', 'staff'];
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || (
+        isVerified() &&
+        exists(staffPath(request.auth.uid)) &&
+        isStaffRecordActive(get(staffPath(request.auth.uid)).data) &&
+        get(staffPath(request.auth.uid)).data.role in ['owner', 'admin']
+      );
+    }
+
+    function isShopTeam() {
+      return isBootstrappedOwner() || (
+        isVerified() &&
+        exists(staffPath(request.auth.uid)) &&
+        isStaffRecordActive(get(staffPath(request.auth.uid)).data)
+      );
+    }
+
+    function customerExists(cid) {
+      return existsAfter(/databases/$(database)/documents/customers/$(cid));
+    }
+
+    // ---------- ENTITY VALIDATORS ----------
+    function isValidStaff(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'status', 'inviteEmail', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.role in ['owner', 'admin', 'master', 'staff']
+        && data.active is bool
+        && (!('status' in data) || data.status in ['active', 'disabled'])
+        && isOptStr(data, 'inviteEmail', 160)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data, emailId) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'status', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'status', 'active', 'uid', 'linkedAt', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email == emailId
+        && isValidEmailId(data.email)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.role in ['owner', 'admin', 'master', 'staff']
+        && data.status in ['invited', 'active', 'disabled']
+        && data.active is bool
+        && isOptStr(data, 'uid', 128)
+        && (!('linkedAt' in data) || data.linkedAt is timestamp)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['name', 'phone', 'isVip', 'totalOrders', 'lifetimeSpend', 'pendingBalance', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'phone', 'whatsapp', 'cnic', 'address', 'notes', 'isVip', 'totalOrders', 'lifetimeSpend', 'pendingBalance', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 && data.phone.matches('^[+0-9\\s\\-()]{7,24}$')
+        && isOptStr(data, 'whatsapp', 24)
+        && isOptStr(data, 'cnic', 20)
+        && isOptStr(data, 'address', 200)
+        && isOptStr(data, 'notes', 500)
+        && data.isVip is bool
+        && data.totalOrders is int && data.totalOrders >= 0 && data.totalOrders <= 100000
+        && (data.lifetimeSpend is int || data.lifetimeSpend is float) && data.lifetimeSpend >= 0 && data.lifetimeSpend <= 500000000
+        && (data.pendingBalance is int || data.pendingBalance is float) && data.pendingBalance >= 0 && data.pendingBalance <= 500000000
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFabricIntake(data, customerId) {
+      return data.keys().hasAll(['customerId', 'fabricType', 'metersReceived', 'unit', 'color', 'status', 'receivedDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'fabricType', 'metersReceived', 'unit', 'color', 'defectNotes', 'photoUrl', 'status', 'receivedDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.customerId == customerId
+        && isValidId(data.customerId)
+        && data.fabricType in ['Boski', 'Wash & Wear', 'Cotton', 'Khaddar', 'Lawn', 'Latha', 'Karandi', 'Linen']
+        && (data.metersReceived is int || data.metersReceived is float) && data.metersReceived >= 0.25 && data.metersReceived <= 200
+        && data.unit in ['meters', 'yards']
+        && data.color is string && data.color.size() >= 2 && data.color.size() <= 60
+        && isOptStr(data, 'defectNotes', 400)
+        && isOptStr(data, 'photoUrl', 1000)
+        && data.status in ['In Storage', 'Assigned to Order', 'Returned to Customer', 'Consumed']
+        && isIsoDate(data.receivedDate)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeasurement(data) {
+      return data.keys().hasAll(['customerId', 'customerName', 'label', 'version', 'measuredDate', 'unit', 'isActive', 'kameez', 'shalwar', 'stitchingNotes', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'customerName', 'label', 'version', 'measuredDate', 'unit', 'isActive', 'kameez', 'shalwar', 'stitchingNotes', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 60
+        && data.version is int && data.version >= 1 && data.version <= 999
+        && isIsoDate(data.measuredDate)
+        && data.unit in ['in', 'cm']
+        && data.isActive is bool
+        && data.kameez is map && data.kameez.size() <= 20
+        && data.shalwar is map && data.shalwar.size() <= 10
+        && data.stitchingNotes is map && data.stitchingNotes.size() <= 10
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerId', 'customerName', 'customerPhone', 'category',
+          'fabricType', 'suitCount', 'status', 'stitchingCharges', 'extraCharges',
+          'discount', 'totalAmount', 'advancePaid', 'remainingBalance',
+          'paymentStatus', 'paymentMethod', 'orderDate', 'deliveryDate',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'customerId', 'customerName', 'customerPhone',
+          'measurementId', 'measurementLabel', 'category', 'fabricType',
+          'fabricColor', 'fabricMeters', 'suitCount', 'status',
+          'stitchingCharges', 'extraCharges', 'discount', 'totalAmount',
+          'advancePaid', 'remainingBalance', 'paymentStatus', 'paymentMethod',
+          'orderDate', 'deliveryDate', 'assignedMaster', 'notes',
+          'fabricPhotoUrl', 'referencePhotoUrl', 'lastLedgerEntryId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32 && data.orderNumber.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 24
+        && isOptStr(data, 'measurementId', 128)
+        && isOptStr(data, 'measurementLabel', 60)
+        && data.category in ['Daily Wear', 'Eid / Formal', 'Wedding', 'Kurta Pajama', 'Waistcoat', 'Alteration']
+        && data.fabricType in ['Boski', 'Wash & Wear', 'Cotton', 'Khaddar', 'Lawn', 'Latha', 'Karandi', 'Linen', 'Customer Own']
+        && isOptStr(data, 'fabricColor', 60)
+        && isOptNum(data, 'fabricMeters', 0, 200)
+        && data.suitCount is int && data.suitCount >= 1 && data.suitCount <= 100
+        && data.status in ['Fabric Received', 'Cutting', 'Stitching', 'Finishing / Ironing', 'Ready for Pickup', 'Delivered / Returned']
+        && (data.stitchingCharges is int || data.stitchingCharges is float) && data.stitchingCharges >= 0 && data.stitchingCharges <= 5000000
+        && (data.extraCharges is int || data.extraCharges is float) && data.extraCharges >= 0 && data.extraCharges <= 5000000
+        && (data.discount is int || data.discount is float) && data.discount >= 0 && data.discount <= 5000000
+        && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 10000000
+        && (data.advancePaid is int || data.advancePaid is float) && data.advancePaid >= 0 && data.advancePaid <= data.totalAmount
+        && (data.remainingBalance is int || data.remainingBalance is float) && data.remainingBalance >= 0 && data.remainingBalance <= data.totalAmount
+        && data.paymentStatus in ['Paid', 'Partial', 'Unpaid']
+        && data.paymentMethod in ['Cash', 'JazzCash', 'Easypaisa', 'Bank Transfer']
+        && isIsoDate(data.orderDate)
+        && isIsoDate(data.deliveryDate)
+        && isOptStr(data, 'assignedMaster', 80)
+        && isOptStr(data, 'notes', 800)
+        && isOptStr(data, 'fabricPhotoUrl', 1000)
+        && isOptStr(data, 'referencePhotoUrl', 1000)
+        && isOptStr(data, 'lastLedgerEntryId', 128)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['date', 'category', 'amount', 'paidBy', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'category', 'amount', 'paidBy', 'notes', 'billPhotoUrl', 'ledgerEntryId', 'createdBy', 'createdAt', 'updatedAt'])
+        && isIsoDate(data.date)
+        && data.category in ['Rent', 'Electricity / Utility', 'Master / Karigar Wages', 'Threads / Buttons / Canvas', 'Packaging', 'Tea / Misc']
+        && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 10000000
+        && data.paidBy is string && data.paidBy.size() >= 2 && data.paidBy.size() <= 80
+        && isOptStr(data, 'notes', 500)
+        && isOptStr(data, 'billPhotoUrl', 1000)
+        && isOptStr(data, 'ledgerEntryId', 128)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPurse(data) {
+      return data.keys().hasAll(['balance', 'totalIn', 'totalOut', 'currency', 'openingBalanceSet', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['balance', 'totalIn', 'totalOut', 'currency', 'openingBalanceSet', 'lastTransactionId', 'updatedBy', 'updatedAt'])
+        && (data.balance is int || data.balance is float) && data.balance >= -50000000 && data.balance <= 500000000
+        && (data.totalIn is int || data.totalIn is float) && data.totalIn >= 0 && data.totalIn <= 500000000
+        && (data.totalOut is int || data.totalOut is float) && data.totalOut >= 0 && data.totalOut <= 500000000
+        && data.currency == 'PKR'
+        && data.openingBalanceSet is bool
+        && isOptStr(data, 'lastTransactionId', 128)
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPurseTransaction(data, txId) {
+      return data.keys().hasAll([
+          'ledgerEntryId', 'sourceId', 'sourceType', 'type', 'direction',
+          'amount', 'signedDelta', 'balanceBefore', 'balanceAfter',
+          'paymentMethod', 'date', 'reference', 'createdBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ledgerEntryId', 'sourceId', 'sourceType', 'type', 'direction',
+          'amount', 'signedDelta', 'balanceBefore', 'balanceAfter',
+          'paymentMethod', 'date', 'reference', 'reason',
+          'createdBy', 'createdByName', 'createdAt'
+        ])
+        && data.ledgerEntryId == txId
+        && isValidId(data.ledgerEntryId)
+        && isValidId(data.sourceId)
+        && data.sourceType in ['order', 'expense', 'delivery', 'manual']
+        && data.type in ['sale_in', 'delivery_in', 'expense_out', 'opening_balance', 'deposit', 'withdrawal', 'reconciliation', 'reversal_in', 'reversal_out']
+        && data.direction in ['in', 'out']
+        && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 50000000
+        && (data.signedDelta is int || data.signedDelta is float)
+        && ((data.direction == 'in' && data.signedDelta == data.amount) || (data.direction == 'out' && data.signedDelta == -data.amount))
+        && (data.balanceBefore is int || data.balanceBefore is float) && data.balanceBefore >= -50000000 && data.balanceBefore <= 500000000
+        && (data.balanceAfter is int || data.balanceAfter is float) && data.balanceAfter >= -50000000 && data.balanceAfter <= 500000000
+        && (data.balanceAfter - (data.balanceBefore + data.signedDelta)) <= 0.01
+        && (data.balanceAfter - (data.balanceBefore + data.signedDelta)) >= -0.01
+        && data.paymentMethod in ['Cash', 'JazzCash', 'Easypaisa', 'Bank Transfer']
+        && isIsoDate(data.date)
+        && data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 140
+        && isOptStr(data, 'reason', 400)
+        && isOptStr(data, 'createdByName', 80)
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['brandName', 'currency', 'defaultStitchingRate', 'formalStitchingRate', 'weddingStitchingRate', 'extraWorkRate', 'monthlyExpenseBudget', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['brandName', 'tagline', 'phone', 'whatsapp', 'address', 'city', 'currency', 'defaultStitchingRate', 'formalStitchingRate', 'weddingStitchingRate', 'extraWorkRate', 'monthlyExpenseBudget', 'receiptFooter', 'updatedBy', 'updatedAt'])
+        && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80
+        && isOptStr(data, 'tagline', 140)
+        && isOptStr(data, 'phone', 24)
+        && isOptStr(data, 'whatsapp', 24)
+        && isOptStr(data, 'address', 220)
+        && isOptStr(data, 'city', 60)
+        && data.currency == 'PKR'
+        && (data.defaultStitchingRate is int || data.defaultStitchingRate is float) && data.defaultStitchingRate >= 0 && data.defaultStitchingRate <= 500000
+        && (data.formalStitchingRate is int || data.formalStitchingRate is float) && data.formalStitchingRate >= 0 && data.formalStitchingRate <= 500000
+        && (data.weddingStitchingRate is int || data.weddingStitchingRate is float) && data.weddingStitchingRate >= 0 && data.weddingStitchingRate <= 500000
+        && (data.extraWorkRate is int || data.extraWorkRate is float) && data.extraWorkRate >= 0 && data.extraWorkRate <= 500000
+        && (data.monthlyExpenseBudget is int || data.monthlyExpenseBudget is float) && data.monthlyExpenseBudget >= 0 && data.monthlyExpenseBudget <= 50000000
+        && isOptStr(data, 'receiptFooter', 240)
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- EMAIL-KEYED STAFF INVITES (ALLOWLIST) ----------
+    match /staff_invites/{email} {
+      // Only Owners/Admins or the verified user matching their own email can read an invite doc
+      allow get: if isValidEmailId(email)
+        && (isOwner() || (isVerified() && hasAuthEmail() && authEmail() == email));
+      allow list: if isOwner();
+
+      allow create: if isValidEmailId(email)
+        && isValidStaffInvite(incoming(), email)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner();
+
+      allow update: if isValidEmailId(email)
+        && isValidStaffInvite(incoming(), email)
+        && incoming().email == existing().email
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner / Admin can manage invite details, role, active flag, and status
+          (
+            isOwner()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'status', 'uid', 'linkedAt', 'updatedAt'])
+          )
+          ||
+          // Tier 2: Verified invitee claiming their OWN pending invite on first sign-in (cannot touch role/active/name)
+          (
+            isVerified()
+            && hasAuthEmail()
+            && authEmail() == email
+            && existing().status == 'invited'
+            && existing().active == true
+            && !('uid' in existing())
+            && incoming().status == 'active'
+            && incoming().active == true
+            && incoming().role == existing().role
+            && incoming().displayName == existing().displayName
+            && incoming().uid == request.auth.uid
+            && incoming().linkedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'status', 'linkedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidEmailId(email) && isOwner();
+    }
+
+    // ---------- STAFF RBAC (UID-LINKED ACTIVE RECORDS) ----------
+    match /staff/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+
+      allow create: if isValidId(uid)
+        && isValidStaff(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner / Admin creates staff doc directly
+          (isOwner() && incoming().createdBy == request.auth.uid)
+          ||
+          // Tier 2: Verified user atomically links their OWN uid from an active pending email invite
+          (
+            isVerified()
+            && hasAuthEmail()
+            && request.auth.uid == uid
+            && exists(invitePath(authEmail()))
+            && get(invitePath(authEmail())).data.status == 'invited'
+            && get(invitePath(authEmail())).data.active == true
+            && !('uid' in get(invitePath(authEmail())).data)
+            && incoming().email.lower() == authEmail()
+            && incoming().displayName == get(invitePath(authEmail())).data.displayName
+            && incoming().role == get(invitePath(authEmail())).data.role
+            && incoming().active == true
+            && incoming().status == 'active'
+            && incoming().inviteEmail == authEmail()
+            && incoming().createdBy == get(invitePath(authEmail())).data.createdBy
+            && getAfter(invitePath(authEmail())).data.uid == request.auth.uid
+            && getAfter(invitePath(authEmail())).data.status == 'active'
+          )
+        );
+
+      allow update: if isValidId(uid)
+        && isValidStaff(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'status', 'inviteEmail', 'updatedAt'])
+        && isOwner();
+
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // ---------- CUSTOMERS & FABRIC INTAKES ----------
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isShopTeam();
+      allow update: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isShopTeam()
+        && (
+          isOwner() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'whatsapp', 'cnic', 'address', 'notes', 'isVip', 'totalOrders', 'lifetimeSpend', 'pendingBalance', 'updatedAt'])
+        );
+      allow delete: if isValidId(customerId) && isOwner();
+
+      match /fabricIntakes/{intakeId} {
+        allow get: if isValidId(customerId) && isValidId(intakeId) && isShopTeam();
+        allow list: if isValidId(customerId) && isShopTeam();
+        allow create: if isValidId(customerId) && isValidId(intakeId)
+          && isValidFabricIntake(incoming(), customerId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isShopTeam()
+          && customerExists(customerId);
+        allow update: if isValidId(customerId) && isValidId(intakeId)
+          && isValidFabricIntake(incoming(), customerId)
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isShopTeam()
+          && (
+            isOwner() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'defectNotes', 'photoUrl', 'updatedAt'])
+          );
+        allow delete: if isValidId(customerId) && isValidId(intakeId) && isOwner();
+      }
+    }
+
+    // ---------- MEASUREMENTS ----------
+    match /measurements/{measurementId} {
+      allow get: if isValidId(measurementId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(measurementId)
+        && isValidMeasurement(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isShopTeam()
+        && customerExists(incoming().customerId);
+      allow update: if isValidId(measurementId)
+        && isValidMeasurement(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isShopTeam()
+        && (
+          isOwner() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'label', 'version', 'measuredDate', 'unit', 'isActive', 'kameez', 'shalwar', 'stitchingNotes', 'updatedAt'])
+        );
+      allow delete: if isValidId(measurementId) && isOwner();
+    }
+
+    // ---------- ORDERS ----------
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isShopTeam()
+        && customerExists(incoming().customerId);
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isOwner() ||
+          (
+            isShopTeam() &&
+            existing().status != 'Delivered / Returned' &&
+            (
+              // Action: Workflow status update
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+              // Action: Record payment / delivery payment
+              incoming().diff(existing()).affectedKeys().hasOnly(['advancePaid', 'remainingBalance', 'paymentStatus', 'paymentMethod', 'lastLedgerEntryId', 'updatedAt']) ||
+              // Action: Delivery handover & payment
+              incoming().diff(existing()).affectedKeys().hasOnly(['advancePaid', 'remainingBalance', 'paymentStatus', 'paymentMethod', 'status', 'lastLedgerEntryId', 'updatedAt']) ||
+              // Action: Edit order details
+              incoming().diff(existing()).affectedKeys().hasOnly(['deliveryDate', 'assignedMaster', 'notes', 'category', 'fabricType', 'fabricColor', 'fabricMeters', 'suitCount', 'stitchingCharges', 'extraCharges', 'discount', 'totalAmount', 'advancePaid', 'remainingBalance', 'paymentStatus', 'paymentMethod', 'status', 'fabricPhotoUrl', 'referencePhotoUrl', 'lastLedgerEntryId', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isValidId(orderId) && isOwner();
+    }
+
+    // ---------- EXPENSES ----------
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isShopTeam();
+      allow update: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isOwner();
+      allow delete: if isValidId(expenseId) && isOwner();
+    }
+
+    // ---------- SETTINGS ----------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isOwner();
+      allow update: if isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isOwner();
+      allow delete: if false;
+    }
+
+    // ---------- SHOP PURSE (SINGLETON CASH BOX) ----------
+    match /purse/{purseId} {
+      allow get: if purseId == 'main' && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if purseId == 'main'
+        && isValidPurse(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isShopTeam()
+        && (incoming().openingBalanceSet == false || isOwner());
+      allow update: if purseId == 'main'
+        && isValidPurse(incoming())
+        && incoming().currency == existing().currency
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalIn', 'totalOut', 'openingBalanceSet', 'lastTransactionId', 'updatedBy', 'updatedAt'])
+        && isShopTeam()
+        && (incoming().openingBalanceSet == existing().openingBalanceSet || isOwner());
+      allow delete: if false;
+    }
+
+    // ---------- PURSE TRANSACTIONS (IMMUTABLE AUDIT LEDGER) ----------
+    match /purse_transactions/{txId} {
+      allow get: if isValidId(txId) && isShopTeam();
+      allow list: if isShopTeam();
+      allow create: if isValidId(txId)
+        && isValidPurseTransaction(incoming(), txId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isOwner() ||
+          (
+            isShopTeam() &&
+            incoming().sourceType in ['order', 'expense', 'delivery'] &&
+            incoming().type in ['sale_in', 'delivery_in', 'expense_out', 'reversal_out']
+          )
+        );
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

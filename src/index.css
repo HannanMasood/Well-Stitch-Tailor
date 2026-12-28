@@ -1,0 +1,277 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ivory: #FAF8F4;
+  --color-linen: #F2EDE4;
+  --color-parchment: #E7E0D3;
+  --color-charcoal: #1C1B19;
+  --color-charcoal-soft: #2B2926;
+  --color-stone: #6B655B;
+  --color-stone-light: #948C7F;
+  --color-brass: #9A7B3E;
+  --color-brass-dark: #785D2A;
+  --color-brass-light: #C6A969;
+  --color-atelier-green: #2E5A44;
+  --color-atelier-amber: #9E621C;
+  --color-atelier-crimson: #943232;
+}
+
+@layer base {
+  :root {
+    --kb-inset: 0px;
+  }
+
+  html {
+    scroll-padding-top: calc(68px + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px) + var(--kb-inset, 0px));
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.modal-scroll-locked {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
+  /* Prevent accidental double-tap zoom while keeping smooth scroll & pinch zoom */
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused form inputs */
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Safe-area inset utilities for notched iOS/Android & gesture bars */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.pb-mobile-nav {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px) + var(--kb-inset, 0px));
+}
+
+.pb-keyboard-safe {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px) + var(--kb-inset, 0px));
+}
+
+.bottom-above-nav {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Keyboard-aware modal / bottom-sheet sizing */
+.max-h-sheet {
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - var(--kb-inset, 0px));
+}
+
+@media (min-width: 640px) {
+  .max-h-sheet {
+    max-height: calc(100dvh - 40px - var(--kb-inset, 0px));
+  }
+}
+
+/* Single primary vertical scroll body inside flex modals, sheets & drawers */
+.scroll-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: calc(96px + var(--kb-inset, 0px));
+}
+
+/* Intentional horizontal scroll strips (filter chips, wide ledger tables) */
+.scroll-x-strip {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+
+/* Smooth hide of fixed mobile bottom bar & FAB when soft keyboard is open */
+html.keyboard-open .hide-on-keyboard {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(100%);
+}
+
+/* Smooth bottom-sheet enter animation */
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Branded splash screen fade & scale entrance */
+@keyframes splashLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashCaptionIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashLineSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-splash-logo {
+  animation: splashLogoIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-splash-caption {
+  animation: splashCaptionIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.animate-splash-line {
+  animation: splashLineSlide 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Custom refined scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6CEBE;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B9AE9A;
+}
+
+/* Hide scrollbars cleanly on horizontal chip/tab bars on touch devices */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle focus ring */
+*:focus-visible {
+  outline: 2px solid #9A7B3E;
+  outline-offset: 2px;
+}
+
+/* Print Styles for Master Cutting Slip & Customer Receipt */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-slip-surface {
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

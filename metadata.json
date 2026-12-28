@@ -1,0 +1,6 @@
+{
+  "name": "Well Stitch Tailor",
+  "description": "Bespoke men's shalwar kameez tailoring management suite for Karachi — customers, fabric intake, versioned measurements, order workflow, printable slips, sales ledger, and shop expenses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
