@@ -7,17 +7,21 @@ This app works as an installable **PWA** out of the box and wraps cleanly inside
 - **iOS (Safari)**: Open the deployed HTTPS URL → tap **Share** → **Add to Home Screen**.
 - **Verify**: Confirm full-screen standalone launch, charcoal splash/theme bar, safe-area inset spacing on notched phones, and offline banner when toggling Airplane Mode.
 
-## 2. Capacitor Native Wrapper (Android APK/AAB & iOS IPA)
-Run in the project root after building:
+## 2. Capacitor Native Mobile Projects (Already Generated)
+This repository already includes configured **Capacitor 7** native projects in **`/android/`** and **`/ios/`** (`pk.wellstitch.tailor`), with:
+- HTTPS Android WebView scheme (`capacitor.config.json`) for Firebase Auth & offline Firestore persistence.
+- Android `CAMERA`, `READ_MEDIA_IMAGES`, and `adjustResize` soft-keyboard handling (`android/app/src/main/AndroidManifest.xml`).
+- iOS camera & photo library permission descriptions (`ios/App/App/Info.plist`).
+- Official **Well Stitch Tailor** adaptive launcher icons & ivory `#FAF8F4` native splash screen assets.
 
+Whenever you update web code, sync it into both native projects with:
 ```bash
-npm run build
-npm install @capacitor/core @capacitor/cli
-npx cap init "Well Stitch Tailor" "pk.wellstitch.tailor" --web-dir=dist
-npm install @capacitor/android @capacitor/ios
-npx cap add android
-npx cap add ios
-npx cap sync
+npm run mobile:build
+```
+Then open in Android Studio or Xcode to build signed APK / AAB / IPA files:
+```bash
+npx cap open android   # Build signed APK or Google Play AAB
+npx cap open ios       # Run `pod install` on macOS, then Archive for TestFlight / App Store
 ```
 
 ### Android Checklist (`android/`)

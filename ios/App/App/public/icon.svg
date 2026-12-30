@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#1C1B19"/>
+  <rect x="44" y="44" width="424" height="424" rx="68" stroke="#C6A969" stroke-width="6" stroke-opacity="0.55"/>
+  <!-- Minimalist crossed tailoring shears / bespoke monogram emblem -->
+  <g transform="translate(256 248)" stroke="#C6A969" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-76 -84 L76 84"/>
+    <path d="M76 -84 L-76 84"/>
+    <circle cx="-86" cy="96" r="28" fill="#1C1B19"/>
+    <circle cx="86" cy="96" r="28" fill="#1C1B19"/>
+    <circle cx="0" cy="0" r="10" fill="#C6A969" stroke="none"/>
+  </g>
+</svg>

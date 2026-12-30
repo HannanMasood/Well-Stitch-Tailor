@@ -1,0 +1,84 @@
+name: well_stitch_tailor
+description: Bespoke men's shalwar kameez atelier management app for Well Stitch Tailor (Flutter & Dart 3, Material 3, Firebase).
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  # Firebase Backend (connects to existing named Firestore DB)
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.5.1
+  firebase_storage: ^12.3.7
+  google_sign_in: ^6.2.2
+
+  # Camera, Gallery & Client-Side Compression
+  image_picker: ^1.1.2
+  flutter_image_compress: ^2.3.0
+  path_provider: ^2.1.5
+  path: ^1.9.0
+
+  # Printable PDF Receipts & Cutting Slips
+  pdf: ^3.11.1
+  printing: ^5.13.4
+
+  # Sharing, WhatsApp & External Actions
+  url_launcher: ^6.3.1
+  share_plus: ^10.1.3
+
+  # Formatting, Charts, Fonts & Utilities
+  intl: ^0.19.0
+  fl_chart: ^0.69.2
+  google_fonts: ^6.2.1
+  uuid: ^4.5.1
+  collection: ^1.19.0
+  connectivity_plus: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.2
+  flutter_native_splash: ^2.4.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/well-stitch-logo.png
+    - assets/brand/well-stitch-logo-1024.png
+    - assets/brand/splash-logo-1024.png
+    - assets/brand/android-adaptive-foreground.png
+    - assets/brand/android-adaptive-background.png
+    - assets/brand/ios-appicon-1024.png
+
+# Adaptive Launcher Icon Configuration
+# Run: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/brand/ios-appicon-1024.png"
+  adaptive_icon_background: "#FAF8F4"
+  adaptive_icon_foreground: "assets/brand/android-adaptive-foreground.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+
+# Native Splash Screen Configuration
+# Run: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FAF8F4"
+  image: "assets/brand/splash-logo-1024.png"
+  android_12:
+    color: "#FAF8F4"
+    image: "assets/brand/splash-logo-1024.png"
+    icon_background_color: "#FAF8F4"
+  ios: true
+  android: true
+  web: false

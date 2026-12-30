@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Well Stitch Tailor</string>
+    <string name="title_activity_main">Well Stitch Tailor</string>
+    <string name="package_name">pk.wellstitch.tailor</string>
+    <string name="custom_url_scheme">pk.wellstitch.tailor</string>
+</resources>

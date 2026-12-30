@@ -1,0 +1,22 @@
+{
+  "appId": "pk.wellstitch.tailor",
+  "appName": "Well Stitch Tailor",
+  "webDir": "dist",
+  "backgroundColor": "#FAF8F4",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#FAF8F4",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "backgroundColor": "#FAF8F4",
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  }
+}

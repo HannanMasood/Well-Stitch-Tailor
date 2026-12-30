@@ -1,0 +1,10 @@
+// TEMPLATE ONLY — Run `flutterfire configure --project=tribal-wind-2tpdm` inside
+// `flutter_app/` to generate the real `lib/firebase_options.dart` with your
+// Android and iOS app IDs and SHA-1/SHA-256 credentials.
+//
+// Do NOT commit private keys or unverified placeholders to production.
+//
+// Project ID:          tribal-wind-2tpdm
+// Firestore DB ID:     ai-studio-a3cb5c0b-a7e3-4d71-acc0-5fd587f40a52
+// Storage Bucket:      tribal-wind-2tpdm.firebasestorage.app
+// Auth Domain:         tribal-wind-2tpdm.firebaseapp.com
